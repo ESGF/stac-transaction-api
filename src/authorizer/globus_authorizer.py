@@ -250,7 +250,7 @@ class GlobusAuthorizer(BaseHTTPMiddleware):
         Amazon API Gateway Authorization caching setting can be use to cache the authorizer response,
         and if the a new request with the same bearer token
         """
-        tokens = settings.client.confidential_client.oauth2_get_dependent_tokens(token, scope=GroupsScopes.view_my_groups_and_memberships)
+        tokens = settings.client.confidential_client.oauth2_get_dependent_tokens(token, scope=[GroupsScopes.view_my_groups_and_memberships])
         groups_token = tokens.by_resource_server[GroupsClient.resource_server]
         authorizer = AccessTokenAuthorizer(groups_token["access_token"])
         groups_client = GroupsClient(authorizer=authorizer)

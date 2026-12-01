@@ -334,3 +334,17 @@ class TestGetGroups:
             result = ga.GlobusAuthorizer(app=mock.MagicMock()).get_groups("user-token")
 
         assert result == [{"group_id": "g1", "identity_id": "i1"}]
+
+    def test_dependent_token_scope_is_a_list(self, fake_client):
+        # globus-sdk 4.x scope objects are not iterable and not str, so a bare scope makes
+        # oauth2_get_dependent_tokens raise TypeError; it needs a str or a list of scopes.
+        resource_server = ga.GroupsClient.resource_server
+        fake_client.oauth2_get_dependent_tokens.return_value.by_resource_server = {resource_server: {"access_token": "groups-token"}}
+        with mock.patch.object(ga, "GroupsClient") as groups_client_cls, mock.patch.object(ga, "AccessTokenAuthorizer"):
+            groups_client_cls.resource_server = resource_server
+            groups_client_cls.return_value.get_my_groups.return_value = []
+            ga.GlobusAuthorizer(app=mock.MagicMock()).get_groups("user-token")
+
+        scope = fake_client.oauth2_get_dependent_tokens.call_args.kwargs["scope"]
+        assert isinstance(scope, list)
+        assert [str(s) for s in scope] == [str(ga.GroupsScopes.view_my_groups_and_memberships)]
